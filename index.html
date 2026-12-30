@@ -1,0 +1,1157 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#081c2c">
+  <title>Chasse aux canards</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #081c2c;
+    }
+    body {
+      overscroll-behavior: none;
+    }
+    button {
+      font: inherit;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    #gameShell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      isolation: isolate;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #gameCanvas {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: none;
+    }
+    #hud {
+      position: absolute;
+      z-index: 2;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+      pointer-events: none;
+    }
+    .hud-stats {
+      display: flex;
+      gap: 8px;
+    }
+    .hud-item {
+      min-width: 74px;
+      padding: 8px 12px;
+      border: 1px solid rgba(255, 255, 255, .16);
+      border-radius: 14px;
+      background: rgba(5, 25, 38, .58);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
+      backdrop-filter: blur(10px);
+    }
+    .hud-item span {
+      display: block;
+      color: #b8d8df;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .hud-item strong {
+      display: block;
+      margin-top: 2px;
+      color: #fff;
+      font-size: 20px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+    #comboItem.active {
+      border-color: rgba(251, 191, 36, .65);
+      background: rgba(120, 53, 15, .72);
+    }
+    #comboItem.active strong {
+      color: #fde68a;
+    }
+    .hud-actions {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .icon-button {
+      display: grid;
+      width: 44px;
+      height: 44px;
+      place-items: center;
+      border: 1px solid rgba(255, 255, 255, .18);
+      border-radius: 14px;
+      color: #fff;
+      background: rgba(5, 25, 38, .62);
+      backdrop-filter: blur(10px);
+      cursor: pointer;
+      font-size: 18px;
+      font-weight: 800;
+    }
+    .icon-button:active {
+      transform: scale(.94);
+    }
+    .overlay {
+      position: absolute;
+      z-index: 3;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+      background: radial-gradient(circle at 50% 35%, rgba(8, 47, 65, .2), rgba(3, 15, 25, .72));
+      transition: opacity .25s ease;
+    }
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .card {
+      width: min(100%, 430px);
+      padding: clamp(24px, 5vw, 40px);
+      border: 1px solid rgba(255, 255, 255, .18);
+      border-radius: 28px;
+      background: linear-gradient(145deg, rgba(10, 44, 60, .94), rgba(5, 24, 38, .94));
+      box-shadow: 0 24px 80px rgba(0, 0, 0, .38);
+      text-align: center;
+      backdrop-filter: blur(18px);
+    }
+    .kicker {
+      margin: 0 0 10px;
+      color: #7dd3fc;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0;
+      color: #f8fafc;
+      font-size: clamp(36px, 9vw, 58px);
+      letter-spacing: -.05em;
+      line-height: .98;
+    }
+    h1 span {
+      color: #fbbf24;
+    }
+    #message {
+      margin: 18px auto 0;
+      max-width: 330px;
+      color: #c7e2e8;
+      font-size: 15px;
+      line-height: 1.55;
+    }
+    .primary-button {
+      width: 100%;
+      min-height: 54px;
+      margin-top: 24px;
+      border: 0;
+      border-radius: 16px;
+      color: #272004;
+      background: linear-gradient(135deg, #fde68a, #f59e0b);
+      box-shadow: 0 10px 30px rgba(245, 158, 11, .25);
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 900;
+    }
+    .primary-button:active {
+      transform: translateY(1px) scale(.99);
+    }
+    .footnote {
+      margin: 14px 0 0;
+      color: #8fb7c2;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 20px;
+    }
+    .stat {
+      padding: 12px;
+      border: 1px solid rgba(255, 255, 255, .1);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, .05);
+    }
+    .stat span {
+      display: block;
+      color: #9fc4cd;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+    .stat strong {
+      display: block;
+      margin-top: 4px;
+      color: #fff;
+      font-size: 22px;
+      font-variant-numeric: tabular-nums;
+    }
+    button:focus-visible {
+      outline: 3px solid #7dd3fc;
+      outline-offset: 3px;
+    }
+    @media (max-width: 560px) {
+      #hud {
+        gap: 8px;
+        padding-left: 8px;
+        padding-right: 8px;
+      }
+      .hud-stats {
+        gap: 5px;
+      }
+      .hud-item {
+        min-width: 58px;
+        padding: 7px 8px;
+        border-radius: 12px;
+      }
+      .hud-item span {
+        font-size: 8px;
+      }
+      .hud-item strong {
+        font-size: 17px;
+      }
+      #bestItem {
+        display: none;
+      }
+      .icon-button {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+      }
+      .card {
+        border-radius: 24px;
+      }
+    }
+    @media (max-height: 520px) {
+      .card {
+        padding: 18px 24px;
+      }
+      h1 {
+        font-size: 34px;
+      }
+      #message {
+        margin-top: 10px;
+        font-size: 13px;
+      }
+      .primary-button {
+        min-height: 46px;
+        margin-top: 14px;
+      }
+      .footnote {
+        margin-top: 8px;
+      }
+      .stats {
+        margin-top: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main id="gameShell">
+    <canvas id="gameCanvas" aria-label="Jeu de chasse aux canards"></canvas>
+    <div id="hud">
+      <div class="hud-stats">
+        <div class="hud-item"><span>Score</span><strong id="scoreValue">0</strong></div>
+        <div class="hud-item"><span>Temps</span><strong id="timeValue">60</strong></div>
+        <div class="hud-item" id="comboItem"><span>Combo</span><strong id="comboValue">x1</strong></div>
+        <div class="hud-item" id="bestItem"><span>Record</span><strong id="bestValue">0</strong></div>
+      </div>
+      <div class="hud-actions">
+        <button class="icon-button" id="soundButton" type="button" aria-label="Couper le son">🔊</button>
+        <button class="icon-button" id="pauseButton" type="button" aria-label="Mettre en pause">Ⅱ</button>
+      </div>
+    </div>
+    <div class="overlay" id="overlay">
+      <section class="card" aria-labelledby="overlayTitle">
+        <p class="kicker" id="overlayKicker">HTML5 · 60 secondes</p>
+        <h1 id="overlayTitle">Chasse aux <span>canards</span></h1>
+        <p id="message">Touche les canards pour les abattre. Enchaîne les touches pour multiplier tes points !</p>
+        <div class="stats" id="resultStats" hidden>
+          <div class="stat"><span>Score</span><strong id="finalScore">0</strong></div>
+          <div class="stat"><span>Record</span><strong id="finalBest">0</strong></div>
+          <div class="stat"><span>Précision</span><strong id="finalAccuracy">0 %</strong></div>
+          <div class="stat"><span>Meilleur combo</span><strong id="finalCombo">0</strong></div>
+        </div>
+        <button class="primary-button" id="primaryButton" type="button">Jouer</button>
+        <p class="footnote" id="footnote">Souris ou doigt · Espace pour tirer · P pour pause</p>
+      </section>
+    </div>
+  </main>
+  <script>
+    (() => {
+      'use strict';
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const ui = {
+        overlay: document.getElementById('overlay'),
+        overlayKicker: document.getElementById('overlayKicker'),
+        overlayTitle: document.getElementById('overlayTitle'),
+        message: document.getElementById('message'),
+        primaryButton: document.getElementById('primaryButton'),
+        footnote: document.getElementById('footnote'),
+        resultStats: document.getElementById('resultStats'),
+        finalScore: document.getElementById('finalScore'),
+        finalBest: document.getElementById('finalBest'),
+        finalAccuracy: document.getElementById('finalAccuracy'),
+        finalCombo: document.getElementById('finalCombo'),
+        scoreValue: document.getElementById('scoreValue'),
+        timeValue: document.getElementById('timeValue'),
+        comboValue: document.getElementById('comboValue'),
+        comboItem: document.getElementById('comboItem'),
+        bestValue: document.getElementById('bestValue'),
+        soundButton: document.getElementById('soundButton'),
+        pauseButton: document.getElementById('pauseButton')
+      };
+      const DURATION = 60;
+      const STATE = { START: 'start', PLAYING: 'playing', PAUSED: 'paused', OVER: 'over' };
+      const pointer = { x: 0, y: 0, type: 'mouse', touchUntil: 0, seen: false };
+      let state = STATE.START;
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+      let lastFrame = performance.now();
+      let elapsed = 0;
+      let timeLeft = DURATION;
+      let score = 0;
+      let combo = 0;
+      let bestCombo = 0;
+      let comboTimer = 0;
+      let shots = 0;
+      let hits = 0;
+      let highScore = readNumber('chasseCanardsRecord', 0);
+      let lastRunWasRecord = false;
+      let soundEnabled = readSound();
+      let ducks = [];
+      let particles = [];
+      let popups = [];
+      let rings = [];
+      let clouds = [];
+      let reeds = [];
+      let spawnIn = 0;
+      let shotCooldown = 0;
+      let lastSecond = -1;
+      let audioContext = null;
+
+      function readNumber(key, fallback) {
+        try {
+          const value = Number(localStorage.getItem(key));
+          return Number.isFinite(value) ? value : fallback;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function readSound() {
+        try {
+          return localStorage.getItem('chasseCanardsSon') !== '0';
+        } catch {
+          return true;
+        }
+      }
+
+      function saveValue(key, value) {
+        try {
+          localStorage.setItem(key, String(value));
+        } catch {
+          return;
+        }
+      }
+
+      function formatNumber(value) {
+        return value.toLocaleString('fr-FR');
+      }
+
+      function multiplier() {
+        return Math.min(5, 1 + Math.floor(combo / 2));
+      }
+
+      function updateHUD() {
+        ui.scoreValue.textContent = formatNumber(score);
+        ui.timeValue.textContent = String(Math.max(0, Math.ceil(timeLeft)));
+        ui.comboValue.textContent = `x${multiplier()}`;
+        ui.bestValue.textContent = formatNumber(highScore);
+        ui.comboItem.classList.toggle('active', combo >= 2);
+      }
+
+      function updateSoundButton() {
+        ui.soundButton.textContent = soundEnabled ? '🔊' : '🔇';
+        ui.soundButton.setAttribute('aria-label', soundEnabled ? 'Couper le son' : 'Activer le son');
+      }
+
+      function showOverlay(mode) {
+        ui.overlay.classList.remove('hidden');
+        ui.resultStats.hidden = mode !== 'over';
+        if (mode === 'start') {
+          ui.overlayKicker.textContent = 'HTML5 · 60 secondes';
+          ui.overlayTitle.innerHTML = 'Chasse aux <span>canards</span>';
+          ui.message.textContent = 'Touche les canards pour les abattre. Enchaîne les touches pour multiplier tes points !';
+          ui.primaryButton.textContent = 'Jouer';
+          ui.footnote.textContent = 'Souris ou doigt · Espace pour tirer · P pour pause';
+        } else if (mode === 'paused') {
+          ui.overlayKicker.textContent = 'Pause';
+          ui.overlayTitle.textContent = 'Prends ton temps';
+          ui.message.textContent = 'La partie est en pause. Reprends quand tu es prêt.';
+          ui.primaryButton.textContent = 'Reprendre';
+          ui.footnote.textContent = 'Astuce : vise le centre du canard.';
+        } else {
+          ui.overlayKicker.textContent = lastRunWasRecord ? 'Nouveau record' : 'Partie terminée';
+          ui.overlayTitle.textContent = score > 0 ? 'Beau vol !' : 'Partie terminée';
+          ui.message.textContent = lastRunWasRecord ? 'Tu as battu ton record. Encore une manche ?' : 'Encore une manche pour battre ton record ?';
+          ui.primaryButton.textContent = 'Rejouer';
+          ui.footnote.textContent = 'Ton record est sauvegardé sur cet appareil.';
+          ui.finalScore.textContent = formatNumber(score);
+          ui.finalBest.textContent = formatNumber(highScore);
+          ui.finalAccuracy.textContent = `${shots ? Math.round(hits / shots * 100) : 0} %`;
+          ui.finalCombo.textContent = String(bestCombo);
+        }
+      }
+
+      function hideOverlay() {
+        ui.overlay.classList.add('hidden');
+      }
+
+      function ensureAudio() {
+        if (!soundEnabled) {
+          return;
+        }
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) {
+          return;
+        }
+        if (!audioContext) {
+          audioContext = new AudioContextClass();
+        }
+        if (audioContext.state === 'suspended') {
+          audioContext.resume().catch(() => {});
+        }
+      }
+
+      function tone(frequency, duration, type, volume, endFrequency) {
+        if (!soundEnabled) {
+          return;
+        }
+        ensureAudio();
+        if (!audioContext) {
+          return;
+        }
+        const now = audioContext.currentTime;
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        oscillator.type = type;
+        oscillator.frequency.setValueAtTime(frequency, now);
+        if (endFrequency) {
+          oscillator.frequency.exponentialRampToValueAtTime(endFrequency, now + duration);
+        }
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(.0001, now + duration);
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+        oscillator.start(now);
+        oscillator.stop(now + duration);
+      }
+
+      function playSound(kind) {
+        if (!soundEnabled) {
+          return;
+        }
+        if (kind === 'shot') {
+          tone(180, .07, 'square', .035, 70);
+        } else if (kind === 'hit') {
+          tone(520, .09, 'sine', .06, 760);
+        } else if (kind === 'gold') {
+          tone(660, .12, 'triangle', .07, 990);
+          setTimeout(() => tone(990, .16, 'triangle', .05, 1320), 90);
+        } else if (kind === 'miss') {
+          tone(120, .12, 'sine', .025, 80);
+        } else if (kind === 'end') {
+          tone(440, .18, 'triangle', .05, 330);
+          setTimeout(() => tone(330, .25, 'triangle', .05, 220), 180);
+        }
+      }
+
+      function createClouds() {
+        clouds = Array.from({ length: 7 }, () => ({
+          x: Math.random() * width,
+          y: height * (.08 + Math.random() * .35),
+          scale: .6 + Math.random() * 1.1,
+          speed: 4 + Math.random() * 10,
+          alpha: .18 + Math.random() * .25
+        }));
+      }
+
+      function createReeds() {
+        const count = Math.max(10, Math.floor(width / 55));
+        reeds = Array.from({ length: count }, () => ({
+          x: Math.random() * width,
+          h: height * (.05 + Math.random() * .13),
+          lean: (Math.random() - .5) * 18,
+          phase: Math.random() * Math.PI * 2
+        }));
+      }
+
+      function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        const oldWidth = width;
+        const oldHeight = height;
+        width = Math.max(1, rect.width);
+        height = Math.max(1, rect.height);
+        dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (oldWidth > 0 && oldHeight > 0) {
+          const scaleX = width / oldWidth;
+          const scaleY = height / oldHeight;
+          ducks.forEach(duck => {
+            duck.x *= scaleX;
+            duck.y *= scaleY;
+            duck.vx *= scaleX;
+            duck.vy *= scaleY;
+          });
+          particles.forEach(particle => {
+            particle.x *= scaleX;
+            particle.y *= scaleY;
+            particle.vx *= scaleX;
+            particle.vy *= scaleY;
+          });
+          popups.forEach(popup => {
+            popup.x *= scaleX;
+            popup.y *= scaleY;
+          });
+          rings.forEach(ring => {
+            ring.x *= scaleX;
+            ring.y *= scaleY;
+          });
+          clouds.forEach(cloud => {
+            cloud.x *= scaleX;
+            cloud.y *= scaleY;
+          });
+          pointer.x *= scaleX;
+          pointer.y *= scaleY;
+        }
+        if (!clouds.length) {
+          createClouds();
+        }
+        createReeds();
+        if (!pointer.seen) {
+          pointer.x = width / 2;
+          pointer.y = height / 2;
+        }
+      }
+
+      function spawnWave() {
+        const count = elapsed > 18 && Math.random() < .35 ? 2 : 1;
+        for (let index = 0; index < count; index += 1) {
+          spawnDuck(index);
+        }
+      }
+
+      function spawnDuck(index) {
+        const roll = Math.random();
+        let type = 'classic';
+        if (roll > .94 && elapsed > 12) {
+          type = 'gold';
+        } else if (roll > .7) {
+          type = 'fast';
+        }
+        const configs = {
+          classic: { size: 1, points: 100, speed: .13, colors: { body: '#8a5a36', wing: '#5c3d28', head: '#147d64', belly: '#e7d8b5', beak: '#f59e0b' } },
+          fast: { size: .82, points: 200, speed: .22, colors: { body: '#c2410c', wing: '#7c2d12', head: '#fbbf24', belly: '#fed7aa', beak: '#7c2d12' } },
+          gold: { size: .72, points: 500, speed: .17, colors: { body: '#f59e0b', wing: '#b45309', head: '#fef3c7', belly: '#fff7ed', beak: '#92400e' } }
+        };
+        const config = configs[type];
+        const direction = Math.random() < .5 ? 1 : -1;
+        const scale = Math.max(.78, Math.min(1.2, width / 1100));
+        const difficulty = 1 + elapsed / DURATION * .85;
+        const speed = width * (config.speed + Math.random() * .05) * difficulty;
+        const size = scale * config.size * (index ? .9 : 1);
+        const x = (direction === 1 ? -70 : width + 70) - direction * index * 75 * size;
+        const y = Math.max(height * .12, Math.min(height * .58, height * (.16 + Math.random() * .36) + index * height * .08 * (Math.random() > .5 ? 1 : -1)));
+        ducks.push({
+          x,
+          y,
+          vx: direction * speed,
+          vy: (Math.random() - .5) * height * .05,
+          size,
+          type,
+          points: config.points,
+          phase: Math.random() * Math.PI * 2,
+          flap: 7 + Math.random() * 5,
+          colors: config.colors
+        });
+      }
+
+      function burst(x, y, color) {
+        for (let index = 0; index < 16; index += 1) {
+          const life = .55 + Math.random() * .45;
+          particles.push({
+            x,
+            y,
+            vx: (Math.random() - .5) * 210,
+            vy: (Math.random() - .5) * 190 - 45,
+            life,
+            maxLife: life,
+            size: 2 + Math.random() * 4,
+            color,
+            rotation: Math.random() * Math.PI,
+            spin: (Math.random() - .5) * 12
+          });
+        }
+      }
+
+      function shoot(x, y) {
+        if (state !== STATE.PLAYING || shotCooldown > 0) {
+          return;
+        }
+        shotCooldown = .24;
+        shots += 1;
+        rings.push({ x, y, life: .22, maxLife: .22 });
+        playSound('shot');
+        let targetIndex = -1;
+        let bestDistance = Infinity;
+        ducks.forEach((duck, index) => {
+          const dx = x - duck.x;
+          const dy = y - (duck.y - 4 * duck.size);
+          const radius = Math.max(25, 32 * duck.size);
+          const distance = dx * dx + dy * dy;
+          if (distance <= radius * radius && distance < bestDistance) {
+            bestDistance = distance;
+            targetIndex = index;
+          }
+        });
+        if (targetIndex >= 0) {
+          const duck = ducks.splice(targetIndex, 1)[0];
+          hits += 1;
+          combo += 1;
+          comboTimer = 3.2;
+          bestCombo = Math.max(bestCombo, combo);
+          const points = duck.points * multiplier();
+          score += points;
+          popups.push({
+            x: duck.x,
+            y: duck.y - 20,
+            text: `+${formatNumber(points)}`,
+            life: 1,
+            maxLife: 1,
+            color: duck.type === 'gold' ? '#fde68a' : '#ffffff'
+          });
+          burst(duck.x, duck.y, duck.colors.body);
+          playSound(duck.type === 'gold' ? 'gold' : 'hit');
+        } else {
+          combo = 0;
+          comboTimer = 0;
+          playSound('miss');
+        }
+        updateHUD();
+      }
+
+      function startGame() {
+        ensureAudio();
+        ducks = [];
+        particles = [];
+        popups = [];
+        rings = [];
+        elapsed = 0;
+        timeLeft = DURATION;
+        score = 0;
+        combo = 0;
+        bestCombo = 0;
+        comboTimer = 0;
+        shots = 0;
+        hits = 0;
+        lastRunWasRecord = false;
+        spawnIn = .25;
+        shotCooldown = 0;
+        lastSecond = -1;
+        state = STATE.PLAYING;
+        hideOverlay();
+        updateHUD();
+        lastFrame = performance.now();
+      }
+
+      function endGame() {
+        lastRunWasRecord = score > highScore;
+        if (lastRunWasRecord) {
+          highScore = score;
+          saveValue('chasseCanardsRecord', highScore);
+        }
+        state = STATE.OVER;
+        showOverlay('over');
+        updateHUD();
+        playSound('end');
+      }
+
+      function togglePause() {
+        if (state === STATE.PLAYING) {
+          state = STATE.PAUSED;
+          showOverlay('paused');
+          ui.pauseButton.textContent = '▶';
+          ui.pauseButton.setAttribute('aria-label', 'Reprendre');
+        } else if (state === STATE.PAUSED) {
+          state = STATE.PLAYING;
+          hideOverlay();
+          ui.pauseButton.textContent = 'Ⅱ';
+          ui.pauseButton.setAttribute('aria-label', 'Mettre en pause');
+          lastFrame = performance.now();
+        }
+      }
+
+      function updateDucks(dt) {
+        for (let index = ducks.length - 1; index >= 0; index -= 1) {
+          const duck = ducks[index];
+          duck.x += duck.vx * dt;
+          duck.y += duck.vy * dt + Math.sin(duck.phase * .5) * 8 * dt;
+          duck.phase += dt * duck.flap * 2;
+          if (duck.x < -140 || duck.x > width + 140 || duck.y < -100 || duck.y > height * .75) {
+            ducks.splice(index, 1);
+          }
+        }
+      }
+
+      function updateParticles(dt) {
+        for (let index = particles.length - 1; index >= 0; index -= 1) {
+          const particle = particles[index];
+          particle.life -= dt;
+          particle.x += particle.vx * dt;
+          particle.y += particle.vy * dt;
+          particle.vy += 260 * dt;
+          particle.vx *= .99;
+          particle.rotation += particle.spin * dt;
+          if (particle.life <= 0) {
+            particles.splice(index, 1);
+          }
+        }
+      }
+
+      function updatePopups(dt) {
+        for (let index = popups.length - 1; index >= 0; index -= 1) {
+          const popup = popups[index];
+          popup.life -= dt;
+          popup.y -= 42 * dt;
+          if (popup.life <= 0) {
+            popups.splice(index, 1);
+          }
+        }
+      }
+
+      function updateRings(dt) {
+        for (let index = rings.length - 1; index >= 0; index -= 1) {
+          rings[index].life -= dt;
+          if (rings[index].life <= 0) {
+            rings.splice(index, 1);
+          }
+        }
+      }
+
+      function updateClouds(dt) {
+        clouds.forEach(cloud => {
+          cloud.x += cloud.speed * dt;
+          if (cloud.x > width + 120 * cloud.scale) {
+            cloud.x = -120 * cloud.scale;
+          }
+        });
+      }
+
+      function drawCloud(cloud) {
+        ctx.save();
+        ctx.translate(cloud.x, cloud.y);
+        ctx.scale(cloud.scale, cloud.scale);
+        ctx.fillStyle = `rgba(255, 255, 255, ${cloud.alpha})`;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 42, 14, 0, 0, Math.PI * 2);
+        ctx.ellipse(-24, 4, 28, 11, 0, 0, Math.PI * 2);
+        ctx.ellipse(24, 5, 32, 12, 0, 0, Math.PI * 2);
+        ctx.ellipse(-4, -10, 24, 18, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawMountains(baseY, color, amplitude, offset) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(0, height);
+        ctx.lineTo(0, baseY);
+        for (let x = 0; x <= width + 30; x += 30) {
+          const y = baseY - Math.abs(Math.sin(x * .008 + offset)) * height * amplitude - Math.sin(x * .017 + offset) * height * amplitude * .18;
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(width, height);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      function drawReed(reed, now) {
+        const sway = Math.sin(now * .001 + reed.phase) * 4;
+        ctx.strokeStyle = '#082f2a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(reed.x, height + 4);
+        ctx.quadraticCurveTo(reed.x + reed.lean * .4, height - reed.h * .55, reed.x + reed.lean + sway, height - reed.h);
+        ctx.stroke();
+        ctx.fillStyle = '#0f4c3a';
+        ctx.beginPath();
+        ctx.ellipse(reed.x + reed.lean + sway, height - reed.h, 3, 9, .3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawBackground(now) {
+        const sky = ctx.createLinearGradient(0, 0, 0, height);
+        sky.addColorStop(0, '#0b3556');
+        sky.addColorStop(.55, '#2d8ca3');
+        sky.addColorStop(1, '#f4b86a');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, width, height);
+        const sunX = width * .82;
+        const sunY = height * .18;
+        const sunRadius = Math.min(width, height) * .09;
+        const sun = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, sunRadius * 2.5);
+        sun.addColorStop(0, 'rgba(255, 244, 180, .95)');
+        sun.addColorStop(.25, 'rgba(253, 230, 138, .65)');
+        sun.addColorStop(1, 'rgba(253, 230, 138, 0)');
+        ctx.fillStyle = sun;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, sunRadius * 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fef3c7';
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, sunRadius * .55, 0, Math.PI * 2);
+        ctx.fill();
+        clouds.forEach(drawCloud);
+        drawMountains(height * .61, '#397783', .12, 0);
+        drawMountains(height * .66, '#205563', .09, 2);
+        const water = ctx.createLinearGradient(0, height * .62, 0, height);
+        water.addColorStop(0, '#2b7f8c');
+        water.addColorStop(.5, '#155169');
+        water.addColorStop(1, '#082f49');
+        ctx.fillStyle = water;
+        ctx.fillRect(0, height * .62, width, height * .38);
+        for (let index = 0; index < 10; index += 1) {
+          const y = height * (.65 + index * .032);
+          ctx.strokeStyle = `rgba(190, 235, 235, ${.12 - index * .008})`;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          for (let x = 0; x <= width; x += 18) {
+            const waveY = y + Math.sin(x * .025 + now * .001 + index) * 2;
+            if (x === 0) {
+              ctx.moveTo(x, waveY);
+            } else {
+              ctx.lineTo(x, waveY);
+            }
+          }
+          ctx.stroke();
+        }
+        const foreground = ctx.createLinearGradient(0, height * .82, 0, height);
+        foreground.addColorStop(0, 'rgba(8, 47, 42, 0)');
+        foreground.addColorStop(1, 'rgba(4, 35, 31, .9)');
+        ctx.fillStyle = foreground;
+        ctx.fillRect(0, height * .82, width, height * .18);
+        reeds.forEach(reed => drawReed(reed, now));
+      }
+
+      function drawDuck(duck) {
+        const direction = duck.vx < 0 ? -1 : 1;
+        const flap = Math.sin(duck.phase);
+        ctx.save();
+        ctx.translate(duck.x, duck.y);
+        ctx.scale(direction * duck.size, duck.size);
+        if (duck.type === 'gold') {
+          ctx.shadowColor = 'rgba(253, 224, 71, .75)';
+          ctx.shadowBlur = 18;
+        }
+        ctx.fillStyle = duck.colors.body;
+        ctx.beginPath();
+        ctx.moveTo(-18, -2);
+        ctx.lineTo(-31, -11);
+        ctx.lineTo(-26, 5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 22, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = duck.colors.belly;
+        ctx.beginPath();
+        ctx.ellipse(2, 5, 15, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = duck.colors.head;
+        ctx.beginPath();
+        ctx.arc(15, -11, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = duck.colors.beak;
+        ctx.beginPath();
+        ctx.moveTo(22, -13);
+        ctx.lineTo(32, -9);
+        ctx.lineTo(22, -6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(18, -14, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#08202a';
+        ctx.beginPath();
+        ctx.arc(18, -14, 1.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.save();
+        ctx.translate(-3, -4);
+        ctx.rotate(-.5 + flap * .45);
+        ctx.fillStyle = duck.colors.wing;
+        ctx.beginPath();
+        ctx.ellipse(-7, -8, 16, 7, -.35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        ctx.save();
+        ctx.translate(0, -3);
+        ctx.rotate(-.9 + flap * .85);
+        ctx.fillStyle = duck.colors.wing;
+        ctx.beginPath();
+        ctx.ellipse(-9, -12, 18, 8, -.45, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        ctx.restore();
+      }
+
+      function drawParticles() {
+        particles.forEach(particle => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, particle.life / particle.maxLife);
+          ctx.translate(particle.x, particle.y);
+          ctx.rotate(particle.rotation);
+          ctx.fillStyle = particle.color;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, particle.size * 1.8, particle.size, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+      }
+
+      function drawPopups() {
+        popups.forEach(popup => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, popup.life / popup.maxLife);
+          ctx.fillStyle = popup.color;
+          ctx.font = '800 18px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.shadowColor = 'rgba(0, 0, 0, .45)';
+          ctx.shadowBlur = 5;
+          ctx.fillText(popup.text, popup.x, popup.y);
+          ctx.restore();
+        });
+      }
+
+      function drawRings() {
+        rings.forEach(ring => {
+          const progress = 1 - ring.life / ring.maxLife;
+          ctx.strokeStyle = `rgba(255, 255, 255, ${ring.life / ring.maxLife})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(ring.x, ring.y, 8 + progress * 28, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+      }
+
+      function drawCrosshair(now) {
+        if (state !== STATE.PLAYING || !pointer.seen) {
+          return;
+        }
+        if (pointer.type !== 'mouse' && now > pointer.touchUntil) {
+          return;
+        }
+        const pulse = 1 + Math.sin(now * .008) * .08;
+        ctx.save();
+        ctx.translate(pointer.x, pointer.y);
+        ctx.strokeStyle = 'rgba(255, 255, 255, .92)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 13 * pulse, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-24, 0);
+        ctx.lineTo(-8, 0);
+        ctx.moveTo(24, 0);
+        ctx.lineTo(8, 0);
+        ctx.moveTo(0, -24);
+        ctx.lineTo(0, -8);
+        ctx.moveTo(0, 24);
+        ctx.lineTo(0, 8);
+        ctx.stroke();
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawVignette() {
+        const vignette = ctx.createRadialGradient(width / 2, height / 2, Math.min(width, height) * .2, width / 2, height / 2, Math.max(width, height) * .75);
+        vignette.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        vignette.addColorStop(1, 'rgba(0, 0, 0, .28)');
+        ctx.fillStyle = vignette;
+        ctx.fillRect(0, 0, width, height);
+      }
+
+      function render(now) {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, width, height);
+        drawBackground(now);
+        ducks.forEach(drawDuck);
+        drawParticles();
+        drawPopups();
+        drawRings();
+        drawCrosshair(now);
+        drawVignette();
+      }
+
+      function frame(now) {
+        const dt = Math.min(.05, Math.max(0, (now - lastFrame) / 1000));
+        lastFrame = now;
+        if (state === STATE.PLAYING) {
+          elapsed = Math.min(DURATION, elapsed + dt);
+          timeLeft = DURATION - elapsed;
+          shotCooldown = Math.max(0, shotCooldown - dt);
+          spawnIn -= dt;
+          if (spawnIn <= 0) {
+            spawnWave();
+            spawnIn = Math.max(.42, 1.15 - elapsed * .011) + Math.random() * .35;
+          }
+          updateDucks(dt);
+          updateParticles(dt);
+          updatePopups(dt);
+          updateRings(dt);
+          updateClouds(dt);
+          if (comboTimer > 0) {
+            comboTimer -= dt;
+            if (comboTimer <= 0) {
+              combo = 0;
+              updateHUD();
+            }
+          }
+          const second = Math.ceil(timeLeft);
+          if (second !== lastSecond) {
+            lastSecond = second;
+            updateHUD();
+          }
+          if (timeLeft <= 0) {
+            endGame();
+          }
+        } else if (state !== STATE.PAUSED) {
+          updateClouds(dt);
+          updateParticles(dt);
+          updatePopups(dt);
+          updateRings(dt);
+        }
+        render(now);
+        requestAnimationFrame(frame);
+      }
+
+      function pointerPosition(event) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: (event.clientX - rect.left) * (width / rect.width),
+          y: (event.clientY - rect.top) * (height / rect.height)
+        };
+      }
+
+      canvas.addEventListener('pointermove', event => {
+        const position = pointerPosition(event);
+        pointer.x = position.x;
+        pointer.y = position.y;
+        pointer.type = event.pointerType || 'mouse';
+        pointer.seen = true;
+        if (pointer.type === 'mouse') {
+          pointer.touchUntil = 0;
+        }
+      });
+
+      canvas.addEventListener('pointerdown', event => {
+        event.preventDefault();
+        const position = pointerPosition(event);
+        pointer.x = position.x;
+        pointer.y = position.y;
+        pointer.type = event.pointerType || 'mouse';
+        pointer.seen = true;
+        pointer.touchUntil = pointer.type === 'touch' ? performance.now() + 900 : 0;
+        ensureAudio();
+        shoot(position.x, position.y);
+      });
+
+      canvas.addEventListener('contextmenu', event => event.preventDefault());
+
+      ui.primaryButton.addEventListener('click', () => {
+        ensureAudio();
+        if (state === STATE.PAUSED) {
+          togglePause();
+        } else if (state !== STATE.PLAYING) {
+          startGame();
+        }
+      });
+
+      ui.pauseButton.addEventListener('click', togglePause);
+
+      ui.soundButton.addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        saveValue('chasseCanardsSon', soundEnabled ? '1' : '0');
+        if (soundEnabled) {
+          ensureAudio();
+        }
+        updateSoundButton();
+      });
+
+      window.addEventListener('keydown', event => {
+        if (event.code === 'KeyP') {
+          event.preventDefault();
+          togglePause();
+        } else if (event.code === 'Space' && state === STATE.PLAYING && !(event.target instanceof HTMLButtonElement)) {
+          event.preventDefault();
+          shoot(pointer.x, pointer.y);
+        }
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && state === STATE.PLAYING) {
+          togglePause();
+        }
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+      showOverlay('start');
+      updateHUD();
+      updateSoundButton();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
